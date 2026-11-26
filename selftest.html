@@ -272,41 +272,41 @@ t('X. 교차 캐스팅', '캐스팅 요약에 쉐도우가 빠지지 않는다 (
   const s = W.getSchedule().find(x => x.date === D1);
   eq(W.buildCastSummary(s), '양지원 · 이한솔 · 최호승');
 });
-t('X. 교차 캐스팅', '배우 모드 — 1명은 배역 무관 (최호승 15회 = 프로이트 9 + 쉐도우 6)', () => {
+t('X. 교차 캐스팅', '배우 모드 — 1명은 배역 무관 (최호승 28회 = 프로이트 18 + 쉐도우 10)', () => {
   setCal(['최호승']);
-  eq(calMatches(), 15);
-  eq(hint(), '· 최호승 15회 (프로이트 9 · 쉐도우 6) 필터 중');
+  eq(calMatches(), 28);
+  eq(hint(), '· 최호승 28회 (프로이트 18 · 쉐도우 10) 필터 중');
   setCal([]);
-  eq(calMatches(), 27, '아무도 안 고르면 전체');
+  eq(calMatches(), 54, '아무도 안 고르면 전체');
   eq(hint(), '· 전체 회차 표시 중');
 });
 t('X. 교차 캐스팅', '배우 모드 — 여러 명은 한 명이라도 나오는 회차, 인원 제한 없음', () => {
   setCal(['최호승', '이한솔']);
-  eq(calMatches(), 23);
-  eq(hint(), '· 최호승·이한솔 중 1명 이상 23회 필터 중');
-  setCal(['최호승', '김경록']); eq(calMatches(), 24);
-  setCal(['최호승', '양지원', '유태율']); eq(calMatches(), 27, '프로이트팀 3명이면 전 회차');
-  setCal(g('ACTORS').map(a => a.name)); eq(calMatches(), 27, '6명 다 골라도 됨');
+  eq(calMatches(), 43);
+  eq(hint(), '· 최호승·이한솔 중 1명 이상 43회 필터 중');
+  setCal(['최호승', '김경록']); eq(calMatches(), 45);
+  setCal(['최호승', '양지원', '유태율']); eq(calMatches(), 54, '프로이트팀 3명이면 전 회차');
+  setCal(g('ACTORS').map(a => a.name)); eq(calMatches(), 54, '6명 다 골라도 됨');
   setCal([]);
 });
 t('X. 교차 캐스팅', '배역 모드 — 지금과 같이 배역 사이 AND', () => {
   setCal([], { jung: '김서환', shadow: '최호승' });
   eq(calMatches(), W.getSchedule().filter(s => s.jung === '김서환' && s.shadow === '최호승').length);
   eq(hint(), '· 융 김서환 · 쉐도우 최호승 필터 중');
-  setCal([], { freud: '최호승' }); eq(calMatches(), 9);
+  setCal([], { freud: '최호승' }); eq(calMatches(), 18);
   setCal([]);
 });
 t('X. 교차 캐스팅', '보이는 모드의 선택만 걸리고, 안 보이는 쪽은 기억만 한다', () => {
   reset();
   setCal(['이한솔'], { freud: '양지원' }, 'actor');
-  eq(calMatches(), 13, '배우 모드: 이한솔만 (배역 선택 무시)');
-  eq(hint(), '· 이한솔 13회 (융 10 · 쉐도우 3) 필터 중');
+  eq(calMatches(), 27, '배우 모드: 이한솔만 (배역 선택 무시)');
+  eq(hint(), '· 이한솔 27회 (융 19 · 쉐도우 8) 필터 중');
   W.setCalMode('role');
-  eq(calMatches(), 9, '배역 모드: 프로이트 양지원만 (배우 선택 무시)');
+  eq(calMatches(), 18, '배역 모드: 프로이트 양지원만 (배우 선택 무시)');
   eq(hint(), '· 프로이트 양지원 필터 중');
   eq(g('calActors'), ['이한솔'], '배우 선택은 지우지 않고 기억');
   W.setCalMode('actor');
-  eq(calMatches(), 13, '돌아오면 그대로');
+  eq(calMatches(), 27, '돌아오면 그대로');
   eq(g('calFilter').freud, '양지원', '배역 선택도 기억');
   setCal([]); W.setCalMode('actor');
 });
@@ -403,9 +403,9 @@ t('X. 교차 캐스팅', '통계 배우별 — 배우마다 2행(본 배역 · �
   W.renderStats();
   const rows = [...W.document.querySelectorAll('#stats-actors tr')].slice(1).map(tr => tr.textContent.replace(/\s+/g, ''));
   eq(rows.length, 12, '배우 6명 × 2행');
-  eq(rows.slice(0, 2), ['최호승2/15프로이트1/9', '쉐도우1/6'], '이름 칸에 합계 2/15');
-  eq(rows.slice(4, 6), ['유태율1/14프로이트0/9', '쉐도우1/5']);
-  eq(rows.slice(6, 8), ['이한솔1/13융1/10', '쉐도우0/3']);
+  eq(rows.slice(0, 2), ['최호승2/28프로이트1/18', '쉐도우1/10'], '이름 칸에 합계 2/28');
+  eq(rows.slice(4, 6), ['유태율1/30프로이트0/18', '쉐도우1/12']);
+  eq(rows.slice(6, 8), ['이한솔1/27융1/19', '쉐도우0/8']);
   eq(W.document.querySelectorAll('#stats-actors td[rowspan="2"]:first-child').length, 6, '이름 칸은 두 행을 합친다');
 });
 
@@ -882,15 +882,15 @@ t('E. 개조 정합성', '조합별 — 프로이트 × 융 3×3 표: 칸 = 페�
   const d = W.document;
   const s = d.querySelector('#stats-pairs-result > div');
   eq([s.style.fontSize, s.style.textAlign], ['11px', 'center'], '요약 줄 크기·정렬');
-  ok(/본 페어 0 \/ 8/.test(s.textContent), s.textContent);
+  ok(/본 페어 0 \/ 9/.test(s.textContent), s.textContent);
   const m = d.querySelector('.pair-matrix');
   eq([...m.querySelectorAll('tr:first-child th')].slice(1).map(th => th.textContent), g('ROLES')[1].actors, '열 = 융');
   eq([...m.querySelectorAll('tr th:first-child')].slice(1).map(th => th.textContent), g('ROLES')[0].actors, '행 = 프로이트');
   const cells = [...m.querySelectorAll('td')];
   eq(cells.length, 9);
-  eq(cells.filter(c => c.textContent === '0 / 0').length, 1, '스케줄에 없는 페어도 0 / 0 (다음 오픈 때 채워짐)');
+  eq(cells.filter(c => c.textContent === '0 / 0').length, 0, '2차 오픈으로 9페어 모두 회차가 생김 (없는 페어는 0 / 0 으로 그린다)');
   const tot = cells.reduce((a, c) => a + parseInt(c.textContent.split('/')[1]), 0);
-  eq(tot, 27, '페어 회차 합 = 전체 회차');
+  eq(tot, 54, '페어 회차 합 = 전체 회차');
   ok(!d.querySelector('.pair-full').open, '전체 조합 목록은 접혀 있다');
 });
 t('E. 개조 정합성', '조합별 — 본 페어는 칠하고, 칸을 누르면 쉐도우별 회차', () => {
@@ -901,7 +901,7 @@ t('E. 개조 정합성', '조합별 — 본 페어는 칠하고, 칸을 누르�
   const seen = [...d.querySelectorAll('.pair-matrix td.seen')];
   eq(seen.length, 1); ok(/^1 \/ /.test(seen[0].textContent), seen[0].textContent);
   ok(seen[0].classList.contains('s1'), '1회 = 1단계 색');
-  ok(/본 페어 1 \/ 8/.test(d.querySelector('#stats-pairs-result > div').textContent));
+  ok(/본 페어 1 \/ 9/.test(d.querySelector('#stats-pairs-result > div').textContent));
   W.selectPairCell('양지원|이한솔');
   const det = d.querySelector('.pair-detail');
   ok(det && /양지원 × 이한솔/.test(det.textContent), '페어 제목');
@@ -972,31 +972,31 @@ t('T. 양도 복사', '복사 버튼은 오늘 이후 회차에만 보인다', (
 });
 
 // ── D. 데이터 ─────────────────────────────────────────
-t('D. 데이터', '스케줄 27회차 로드 (1차 오픈분)', () => {
+t('D. 데이터', '스케줄 54회차 로드 (1차 27 + 2차 27)', () => {
   const s = W.getSchedule();
-  eq(s.length, 27);
+  eq(s.length, 54);
   ok(s.every(x => g('ROLES').every(r => x[r.key])), '모든 회차에 3배역');
 });
-t('D. 데이터', '배우별 회차 — 판독값과 일치 (배역별 합 27)', () => {
+t('D. 데이터', '배우별 회차 — 판독값과 일치 (배역별 합 54)', () => {
   const s = W.getSchedule();
   const cnt = (k, a) => s.filter(x => x[k] === a).length;
-  eq(g('ROLES').find(r => r.key === 'freud').actors.map(a => cnt('freud', a)), [9, 9, 9]);
-  eq(g('ROLES').find(r => r.key === 'jung').actors.map(a => cnt('jung', a)), [10, 10, 7]);
-  eq(g('ROLES').find(r => r.key === 'shadow').actors.map(a => cnt('shadow', a)), [6, 5, 5, 3, 2, 6]);
-  eq(g('ACTORS').map(a => s.filter(x => W.castOf(x).includes(a.name)).length), [15, 14, 14, 13, 12, 13], '배우 합계');
+  eq(g('ROLES').find(r => r.key === 'freud').actors.map(a => cnt('freud', a)), [18, 18, 18]);
+  eq(g('ROLES').find(r => r.key === 'jung').actors.map(a => cnt('jung', a)), [19, 19, 16]);
+  eq(g('ROLES').find(r => r.key === 'shadow').actors.map(a => cnt('shadow', a)), [10, 8, 12, 8, 7, 9]);
+  eq(g('ACTORS').map(a => s.filter(x => W.castOf(x).includes(a.name)).length), [28, 26, 30, 27, 26, 25], '배우 합계');
 });
 t('D. 데이터', '월요일 공연이 없음', () => {
   const mon = W.getSchedule().filter(s => new Date(s.date + 'T00:00:00').getDay() === 1);
   eq(mon.map(s => s.date), [], '월 쉼 — 공식 고지');
 });
-t('D. 데이터', '평일 2회 공연은 수 12/23·12/30, 공휴일 12/25·1/1 (스케줄표 기준)', () => {
+t('D. 데이터', '평일 2회 공연은 수요일(12/23·12/30·1/6·1/13·1/20), 공휴일 12/25·1/1 (스케줄표 기준)', () => {
   const byDate = {};
   W.getSchedule().forEach(s => { byDate[s.date] = (byDate[s.date] || 0) + 1; });
   const weekdayTwice = Object.keys(byDate).filter(d => {
     const w = new Date(d + 'T00:00:00').getDay();
     return byDate[d] === 2 && w >= 1 && w <= 5;
   }).sort();
-  eq(weekdayTwice, ['2026-12-23', '2026-12-25', '2026-12-30', '2027-01-01']);
+  eq(weekdayTwice, ['2026-12-23', '2026-12-25', '2026-12-30', '2027-01-01', '2027-01-06', '2027-01-13', '2027-01-20']);
 });
 t('D. 데이터', '공휴일 12/25·1/1 은 14·18시, 개막일 12/16(수)은 20시 1회', () => {
   const at = d => W.getSchedule().filter(s => s.date === d).map(s => s.time).sort();
@@ -1007,9 +1007,9 @@ t('D. 데이터', '공휴일 12/25·1/1 은 14·18시, 개막일 12/16(수)은 2
 t('D. 데이터', '이벤트 0건 (특전 미공개)', () => {
   eq(W.getEvents().length, 0, '특전 안내가 나오면 events.json 을 채운다');
 });
-t('D. 데이터', '1차 오픈 기간이 2026-12-16 ~ 2027-01-03', () => {
+t('D. 데이터', '1·2차 오픈 기간이 2026-12-16 ~ 2027-01-24', () => {
   const d = W.getSchedule().map(s => s.date).sort();
-  eq([d[0], d[d.length - 1]], ['2026-12-16', '2027-01-03']);
+  eq([d[0], d[d.length - 1]], ['2026-12-16', '2027-01-24']);
 });
 t('D. 데이터', '개막 전에는 달력이 2026년 12월에서 시작', () => {
   W.initCal();

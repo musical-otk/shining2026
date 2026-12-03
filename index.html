@@ -3273,7 +3273,8 @@ function pairMatrixHtml(schedule, records) {
   const pairs = Object.keys(sched).length;
   const seenPairs = Object.keys(sched).filter(k => seen[k]).length;
 
-  let h = `<div style="font-size:11px;color:var(--text3);text-align:center;margin-bottom:6px;">본 페어 ${seenPairs} / ${pairs} · 칸을 누르면 쉐도우별 회차</div>`;
+  // '본 페어 3 / 9' 가 칸의 '본 횟수 / 회차' 와 같은 꼴이라 뜻을 못 알아봤다 (12/3) — 문장으로 푼다
+  let h = `<div style="font-size:11px;color:var(--text3);text-align:center;margin-bottom:6px;line-height:1.5;">페어 ${pairs}개 중 ${seenPairs}개 봤어요<br>칸 숫자는 본 횟수 / 전체 회차 · 누르면 쉐도우별 날짜</div>`;
   h += `<table class="pair-matrix"><tr><th class="corner">${FR.label} \\ ${JU.label}</th>${JU.actors.map(j => `<th>${j}</th>`).join('')}</tr>`;
   FR.actors.forEach(f => {
     h += `<tr><th>${f}</th>`;

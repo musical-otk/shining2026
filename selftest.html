@@ -882,7 +882,7 @@ t('E. 개조 정합성', '조합별 — 프로이트 × 융 3×3 표: 칸 = 페�
   const d = W.document;
   const s = d.querySelector('#stats-pairs-result > div');
   eq([s.style.fontSize, s.style.textAlign], ['11px', 'center'], '요약 줄 크기·정렬');
-  ok(/본 페어 0 \/ 9/.test(s.textContent), s.textContent);
+  ok(/페어 9개 중 0개 봤어요/.test(s.textContent), s.textContent);
   const m = d.querySelector('.pair-matrix');
   eq([...m.querySelectorAll('tr:first-child th')].slice(1).map(th => th.textContent), g('ROLES')[1].actors, '열 = 융');
   eq([...m.querySelectorAll('tr th:first-child')].slice(1).map(th => th.textContent), g('ROLES')[0].actors, '행 = 프로이트');
@@ -901,7 +901,7 @@ t('E. 개조 정합성', '조합별 — 본 페어는 칠하고, 칸을 누르�
   const seen = [...d.querySelectorAll('.pair-matrix td.seen')];
   eq(seen.length, 1); ok(/^1 \/ /.test(seen[0].textContent), seen[0].textContent);
   ok(seen[0].classList.contains('s1'), '1회 = 1단계 색');
-  ok(/본 페어 1 \/ 9/.test(d.querySelector('#stats-pairs-result > div').textContent));
+  ok(/페어 9개 중 1개 봤어요/.test(d.querySelector('#stats-pairs-result > div').textContent));
   W.selectPairCell('양지원|이한솔');
   const det = d.querySelector('.pair-detail');
   ok(det && /양지원 × 이한솔/.test(det.textContent), '페어 제목');

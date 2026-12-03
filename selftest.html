@@ -888,7 +888,7 @@ t('E. 개조 정합성', '조합별 — 프로이트 × 융 3×3 표: 칸 = 페�
   eq([...m.querySelectorAll('tr th:first-child')].slice(1).map(th => th.textContent), g('ROLES')[0].actors, '행 = 프로이트');
   const cells = [...m.querySelectorAll('td')];
   eq(cells.length, 9);
-  eq(cells.filter(c => c.textContent === '0 / 0').length, 0, '2차 오픈으로 9페어 모두 회차가 생김 (없는 페어는 0 / 0 으로 그린다)');
+  eq(cells.filter(c => c.textContent === '0 / 0회').length, 0, '2차 오픈으로 9페어 모두 회차가 생김 (없는 페어는 0 / 0 으로 그린다)');
   const tot = cells.reduce((a, c) => a + parseInt(c.textContent.split('/')[1]), 0);
   eq(tot, 54, '페어 회차 합 = 전체 회차');
   ok(!d.querySelector('.pair-full').open, '전체 조합 목록은 접혀 있다');

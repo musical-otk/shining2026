@@ -3273,8 +3273,8 @@ function pairMatrixHtml(schedule, records) {
   const pairs = Object.keys(sched).length;
   const seenPairs = Object.keys(sched).filter(k => seen[k]).length;
 
-  // '본 페어 3 / 9' 가 칸의 '본 횟수 / 회차' 와 같은 꼴이라 뜻을 못 알아봤다 (12/3) — 문장으로 푼다
-  let h = `<div style="font-size:11px;color:var(--text3);text-align:center;margin-bottom:6px;line-height:1.5;">페어 ${pairs}개 중 ${seenPairs}개 봤어요<br>칸 숫자는 본 횟수 / 전체 회차 · 누르면 쉐도우별 날짜</div>`;
+  // '본 페어 3 / 9' 가 칸의 '본 횟수 / 회차' 와 같은 꼴이라 뜻을 못 알아봤다 (12/3) — 위는 문장, 칸은 '4 / 9회'
+  let h = `<div style="font-size:11px;color:var(--text3);text-align:center;margin-bottom:6px;">페어 ${pairs}개 중 ${seenPairs}개 봤어요</div>`;
   h += `<table class="pair-matrix"><tr><th class="corner">${FR.label} \\ ${JU.label}</th>${JU.actors.map(j => `<th>${j}</th>`).join('')}</tr>`;
   FR.actors.forEach(f => {
     h += `<tr><th>${f}</th>`;
@@ -3283,7 +3283,7 @@ function pairMatrixHtml(schedule, records) {
       // 스케줄에 아직 없는 페어도 0 / 0 으로 둔다 (다음 오픈 때 채워진다)
       // 본 횟수만큼 진하게 — 히트맵과 같은 5단계 (s1~s5)
       const cls = (cnt ? ` seen s${Math.min(cnt, 5)}` : '') + (pairSel === k ? ' sel' : '');
-      h += `<td class="${cls.trim()}" onclick="selectPairCell('${k}')">${cnt}<span class="of"> / ${tot}</span></td>`;
+      h += `<td class="${cls.trim()}" onclick="selectPairCell('${k}')">${cnt}<span class="of"> / ${tot}회</span></td>`;
     });
     h += '</tr>';
   });

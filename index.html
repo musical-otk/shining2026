@@ -269,7 +269,7 @@
   /* COUPON */
   .coupon-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
   .coupon-card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:10px 6px;text-align:center;}
-  .coupon-card-label{font-size:11px;color:var(--text2);font-weight:600;height:28px;display:flex;align-items:center;justify-content:center;line-height:1.3;margin-bottom:6px;}
+  .coupon-card-label{font-size:11px;color:var(--text2);font-weight:600;height:28px;display:flex;align-items:center;justify-content:center;line-height:1.3;margin-bottom:6px;word-break:keep-all;}
   .coupon-card-sub-row{display:flex;margin-bottom:3px;}
   .coupon-card-sub{flex:1;font-size:10px;color:var(--text3);text-align:center;}
   .coupon-card-sub+.coupon-card-sub{border-left:1px solid var(--border);}
@@ -726,11 +726,11 @@
           onchange="if(this.checked) document.getElementById('rec-eungbing-used').checked=false;">
         차액 지불 (증빙 미지참 → 정가 대비 차액)
       </label>
-      <!-- 증빙패스권 — EUNGBING_ENABLED 일 때만 보인다. 차액 지불과 둘 중 하나 -->
+      <!-- 할인 증빙 프리패스권 — 증빙이 필요한 할인(할인권 할인 제외)·12/22~1/24 관람에서만 보인다. 차액 지불과 둘 중 하나 -->
       <label id="rec-eungbing-row" style="display:none;align-items:center;gap:8px;font-size:13px;cursor:pointer;color:var(--text2);margin-top:8px;">
         <input type="checkbox" id="rec-eungbing-used" style="width:16px;height:16px;accent-color:var(--accent);"
           onchange="if(this.checked) document.getElementById('rec-paid-diff').checked=false;">
-        증빙패스권 사용 <span id="rec-eungbing-avail" style="font-size:11px;color:var(--text3);"></span>
+        할인 증빙 프리패스권 사용 <span id="rec-eungbing-avail" style="font-size:11px;color:var(--text3);"></span>
       </label>
     </div>
     <!-- 금액 / 코멘트 -->
@@ -1426,7 +1426,7 @@ function rowMaxNum(floor, rowKey) {
 // DISCOUNT / COUPON CONFIG
 // ============================================================
 // 재관람카드 3회 적립 보상 '40% 할인권'(1매)이 실물 쿠폰이다. 공식 할인명은 '40% 실물할인권 소지자 할인'
-// 쿠폰팩(12/22~27) 3종 중 '전석 50% 할인권'만 잔여를 센다 — 할인 증빙 프리패스권·도장 +1 적립권은 관리하지 않는다 (사용자 결정)
+// 쿠폰팩(12/22~27)의 '전석 50% 할인권'도 할인권이다. 같이 든 프리패스권은 아래 EUNGBING_* 에서 다룬다
 const DISCOUNT_COUPON_MAP = {
   '40% 실물할인권 소지자 할인': 'discount40',
   '전석 50% 할인권':            'discount50'
@@ -1461,14 +1461,23 @@ const DISCOUNT_NEEDS_PROOF = new Set([
   '재관람 할인', '뉴프로덕션 제작공연 관람자 할인', '학생 할인', '직장인 할인',
   '40% 실물할인권 소지자 할인', '전석 50% 할인권', '장애인/국가유공자 할인'
 ]);
-// 증빙패스권 — 쿠폰팩(12/22~27)에 '할인 증빙 프리패스권'으로 들어 있지만 관리하지 않기로 해 꺼 둔다 (사용자 결정).
-// 공지가 나오면 ① 이 값을 true 로 ② 받는 경로(COUPON_PACKS·defaultMilestones 등)를 채운다.
-// 켜면: 쿠폰 카드 · 기록 폼 '증빙패스권 사용' 체크가 보인다. 꺼 두면 화면에 아무것도 안 나온다.
-const EUNGBING_ENABLED = false;
+// 할인 증빙 프리패스권 (쿠폰팩, eungBingPass) — 증빙이 필요한 할인에서 증빙 대신 낸다(차액을 안 낸다).
+// 할인권을 대신하지는 않는다: 40%·50% 할인권 할인에서는 체크가 안 보인다. 12/22~1/24 관람에만, 쓰면 1장 차감
+const EUNGBING_ENABLED = true;
+const EUNGBING_VALID_FROM = '2026-12-22';
+const EUNGBING_VALID_TO   = '2027-01-24';
+// 그 할인·관람일에 프리패스권을 쓸 수 있나 — 증빙 필요 할인이면서 할인권 할인이 아니고, 사용 기간 안
+function canUseEungBing(type) {
+  return EUNGBING_ENABLED && DISCOUNT_NEEDS_PROOF.has(type) && !DISCOUNT_COUPON_MAP[type];
+}
+function isEungBingDateOk(date) {
+  return !!date && date >= EUNGBING_VALID_FROM && date <= EUNGBING_VALID_TO;
+}
 const COUPON_ITEMS = [
   { key: 'discount40', label: '40% 실물 할인권', short: '40%' },
   { key: 'discount50', label: '전석 50% 할인권', short: '50%' },   // 쿠폰팩
-  ...(EUNGBING_ENABLED ? [{ key: 'eungBingPass', label: '증빙패스권', short: '증빙' }] : []),
+  ...(EUNGBING_ENABLED ? [{ key: 'eungBingPass', label: '할인 증빙 프리패스권', short: '프리패스' }] : []),   // 쿠폰팩
+  // 재관람카드 도장 +1 적립권(쿠폰팩)은 관리하지 않는다
 ];
 // 관람일이 쿠폰 사용 기간 밖이면 그 할인은 고를 수 없다
 function isDiscountUsableOn(type, date) {
@@ -1489,7 +1498,8 @@ function updateDiscountOptions() {
     const ok = isDiscountUsableOn(o.value, date);
     o.disabled = !ok; o.hidden = !ok;   // iOS 는 hidden 을 무시해 disabled 도 함께
   });
-  if (sel.selectedOptions[0]?.disabled) { sel.value = ''; onDiscountTypeChange(); }
+  if (sel.selectedOptions[0]?.disabled) sel.value = '';
+  onDiscountTypeChange();   // 날짜가 바뀌면 프리패스권 줄도 다시 본다
 }
 
 // ============================================================
@@ -1516,14 +1526,13 @@ function calcCouponCount(key, coupons, boards, records, asOf) {
       return achieved && achieved <= asOf;
     }).reduce((s, m) => s + (m.qty || 1), 0);
   }, 0);
-  // ③ 관람 기록 할인권 사용 (paidDiff=true 또는 eungBingPassUsed=true 건 스킵)
+  // ③ 관람 기록 할인권 사용 (paidDiff=true 건 스킵 — 할인권 대신 차액을 냈다)
   const used = records.filter(r =>
     (DISCOUNT_COUPON_MAP[r.discountType] || null) === key &&
     !r.paidDiff &&
-    !r.eungBingPassUsed &&
     (!asOf || r.date <= asOf)
   ).length;
-  // ③-b 증빙 대체권 직접 사용 차감 (이 작품에는 해당 쿠폰이 없어 항상 0)
+  // ③-b 할인 증빙 프리패스권 사용 차감 (기록 1건당 1장)
   const ebUsed = key === 'eungBingPass'
     ? records.filter(r => r.eungBingPassUsed && (!asOf || r.date <= asOf)).length
     : 0;
@@ -1733,6 +1742,7 @@ function onDiscountTypeChange() {
   const paidGrp = document.getElementById('rec-paid-diff-group');
   const couponKey = DISCOUNT_COUPON_MAP[val];
   if (paidGrp) paidGrp.style.display = DISCOUNT_NEEDS_PROOF.has(val) ? '' : 'none';
+  const date = document.getElementById('rec-date').value;
   const coupons = getCoupons();
   const boards  = getStampBoards();
   const records = getRecords();
@@ -1741,11 +1751,12 @@ function onDiscountTypeChange() {
     const avail = calcCouponCount(couponKey, coupons, boards, records);
     warn.style.display = avail <= 0 ? '' : 'none';
   }
-  // 증빙패스권 — 켜져 있을 때만 줄을 보이고 보유 수량을 적는다
+  // 할인 증빙 프리패스권 — 쓸 수 있는 할인·관람일에만 줄을 보이고 보유 수량을 적는다. 안 보이면 체크도 끈다
   const ebRow = document.getElementById('rec-eungbing-row');
-  if (ebRow) ebRow.style.display = EUNGBING_ENABLED ? 'flex' : 'none';
-  if (EUNGBING_ENABLED) {
-    document.getElementById('rec-eungbing-avail').textContent = `(보유 ${calcCouponCount('eungBingPass', coupons, boards, records)}개)`;
+  const ebOk  = canUseEungBing(val) && isEungBingDateOk(date);
+  if (ebRow) ebRow.style.display = ebOk ? 'flex' : 'none';
+  if (ebOk) {
+    document.getElementById('rec-eungbing-avail').textContent = `(보유 ${calcCouponCount('eungBingPass', coupons, boards, records)}장)`;
   } else {
     document.getElementById('rec-eungbing-used').checked = false;
   }
@@ -1926,7 +1937,7 @@ function editRecord(id) {
   document.getElementById('rec-discount-type').value = r.discountType || '';
   onDiscountTypeChange();
   document.getElementById('rec-paid-diff').checked = !!r.paidDiff;
-  document.getElementById('rec-eungbing-used').checked = EUNGBING_ENABLED && !!r.eungBingPassUsed;
+  document.getElementById('rec-eungbing-used').checked = canUseEungBing(r.discountType) && isEungBingDateOk(r.date) && !!r.eungBingPassUsed;
   document.getElementById('rec-price').value   = r.price != null ? r.price : '';
   document.getElementById('rec-comment').value = r.comment || '';
   document.getElementById('rec-memo').value    = r.memo    || '';
@@ -1966,10 +1977,10 @@ function saveRecord() {
   const records     = getRecords();
   const editId      = document.getElementById('edit-record-id').value;
   const discountType = document.getElementById('rec-discount-type').value || null;
-  // 증빙이 필요한 할인에서만 차액 지불·증빙패스가 뜻이 있다 (둘 중 하나)
+  // 증빙이 필요한 할인에서만 차액 지불·프리패스권이 뜻이 있다 (둘 중 하나). 프리패스권은 할인권 할인에는 못 쓴다
   const needsProof       = DISCOUNT_NEEDS_PROOF.has(discountType);
   const paidDiff         = needsProof && !!(document.getElementById('rec-paid-diff').checked);
-  const eungBingPassUsed = EUNGBING_ENABLED && needsProof && !paidDiff && !!(document.getElementById('rec-eungbing-used').checked);
+  const eungBingPassUsed = canUseEungBing(discountType) && !paidDiff && !!(document.getElementById('rec-eungbing-used').checked);
   const doubleStampUsed  = false;   // 추가적립권이 없는 작품
   const newCouponKey = DISCOUNT_COUPON_MAP[discountType] || null;
   const prevRecord  = editId ? records.find(x => x.id === editId) : null;
@@ -1979,14 +1990,17 @@ function saveRecord() {
   if (discountType && !isDiscountUsableOn(discountType, date)) {
     showToast(`${discountType}은 ${discountPeriodText(discountType)} 관람에만 쓸 수 있습니다`); return;
   }
-  // 증빙패스권 잔여 체크 (이 기록이 이미 쓰고 있던 거면 통과)
+  if (eungBingPassUsed && !isEungBingDateOk(date)) {
+    showToast('할인 증빙 프리패스권은 12/22~1/24 관람에만 쓸 수 있습니다'); return;
+  }
+  // 프리패스권 잔여 체크 (이 기록이 이미 쓰고 있던 거면 통과)
   if (eungBingPassUsed && !prevRecord?.eungBingPassUsed &&
       calcCouponCount('eungBingPass', getCoupons(), getStampBoards(), records) <= 0) {
-    showToast('보유한 증빙패스권이 없습니다'); return;
+    showToast('할인 증빙 프리패스권이 없습니다'); return;
   }
 
-  // 쿠폰 잔여 체크 (차액지불·증빙패스 사용 시 스킵 — 할인권을 내지 않으므로)
-  if (newCouponKey && couponChanged && !paidDiff && !eungBingPassUsed) {
+  // 쿠폰 잔여 체크 (차액 지불이면 스킵 — 할인권을 내지 않으므로)
+  if (newCouponKey && couponChanged && !paidDiff) {
     const avail = calcCouponCount(newCouponKey, getCoupons(), getStampBoards(), records);
     if (avail <= 0 && !(editId && (DISCOUNT_COUPON_MAP[prevDiscount] || null) === newCouponKey)) {
       showToast('현재 보유한 쿠폰이 없습니다'); return;
@@ -2293,7 +2307,7 @@ function openDetail(id, slideFrom) {
   }
 
   if (r.price != null) {
-    const dLabel = r.discountType ? ` <span style="font-size:11px;color:var(--accent);background:var(--accent-light);padding:2px 6px;border-radius:4px;margin-left:4px;">${DISCOUNT_LABEL[r.discountType] || r.discountType}${r.paidDiff ? ' (차액지불)' : ''}</span>` : '';
+    const dLabel = r.discountType ? ` <span style="font-size:11px;color:var(--accent);background:var(--accent-light);padding:2px 6px;border-radius:4px;margin-left:4px;">${DISCOUNT_LABEL[r.discountType] || r.discountType}${r.paidDiff ? ' (차액지불)' : ''}${r.eungBingPassUsed ? ' (프리패스)' : ''}</span>` : '';
     html += `<div class="detail-field"><div class="detail-field-label">티켓 가격</div><div class="detail-field-value">₩${r.price.toLocaleString()}${dLabel}</div></div>`;
   }
 
@@ -2533,10 +2547,8 @@ function resetCouponUsage() {
 
   const records = getRecords();
   records.forEach(r => {
-    if (DISCOUNT_COUPON_MAP[r.discountType] && !r.paidDiff) {
-      r.discountType = '정가';
-      r.eungBingPassUsed = false;
-    }
+    if (DISCOUNT_COUPON_MAP[r.discountType] && !r.paidDiff) r.discountType = '정가';
+    r.eungBingPassUsed = false;   // 프리패스권 사용도 되돌린다
     if (r.doubleStampUsed) r.doubleStampUsed = false;
   });
   saveRecords(records);
@@ -3503,7 +3515,7 @@ function renderCouponList() {
       + boards.reduce((s,b)=>s+(b.milestones||[]).filter(m=>m.couponKey===item.key&&m.notified&&!(m.choiceRequired&&m.rewardChoice==='polaroid')).reduce((t,m)=>t+(m.qty||1),0),0);
     const recordUsed = item.key === 'eungBingPass'
       ? records.filter(r=>r.eungBingPassUsed).length
-      : records.filter(r=>(DISCOUNT_COUPON_MAP[r.discountType]||null)===item.key&&!r.paidDiff&&!r.eungBingPassUsed).length;
+      : records.filter(r=>(DISCOUNT_COUPON_MAP[r.discountType]||null)===item.key&&!r.paidDiff).length;
     const used   = recordUsed
       + (coupons[item.key]?.history||[]).filter(h=>h.type==='사용').reduce((s,h)=>s+(h.qty||1),0);
     return `<div class="coupon-card">
@@ -3519,12 +3531,12 @@ function renderCouponList() {
   const unclaimed = unclaimedPackRecords();
   const packRow = unclaimed.length
     ? `<div style="display:flex;align-items:center;gap:8px;margin-top:10px;padding:10px 12px;border:1px dashed var(--border);border-radius:10px;font-size:12px;color:var(--text2);">
-         <span style="flex:1;">쿠폰팩 기간 관람 ${unclaimed.length}건 — 받은 쿠폰팩을 아직 넣지 않았습니다</span>
-         <button class="btn btn-outline" style="padding:6px 10px;font-size:12px;" onclick="claimCouponPacks()">받은 쿠폰팩 넣기</button>
+         <span style="flex:1;">쿠폰팩 받은 관람 ${unclaimed.length}건이 아직 안 들어갔어요</span>
+         <button class="btn btn-outline" style="padding:6px 10px;font-size:12px;" onclick="claimCouponPacks()">넣기</button>
        </div>` : '';
   document.getElementById('coupon-list').innerHTML = COUPON_ITEMS.length
     ? `<div class="coupon-cards">${mainItems.map(couponCardHtml).join('')}</div>${dsRow}${packRow}
-       <div style="font-size:11px;color:var(--text3);margin-top:8px;line-height:1.7;">전석 50% 할인권은 쿠폰팩(12/22~27 관람)으로 받습니다. 12/22~1/24 관람에 쓸 수 있습니다.</div>`
+       <div style="font-size:11px;color:var(--text3);margin-top:8px;line-height:1.7;">쿠폰팩(12/22~27 관람 시 증정): 전석 50% 할인권·할인 증빙 프리패스권 · 12/22~1/24 관람에 사용</div>`
     : '';
 
 }
@@ -3533,11 +3545,11 @@ function renderCouponList() {
 // ============================================================
 // COUPON PACK
 // ============================================================
-// 쿠폰팩 증정 위크 — 유료 티켓 1매당 1세트. 3종 중 잔여를 세는 건 전석 50% 할인권뿐이다
+// 쿠폰팩 증정 위크 — 유료 티켓 1매당 1세트. 전석 50% 할인권·할인 증빙 프리패스권을 1장씩 넣는다 (도장 +1 적립권은 관리 안 함)
 // 받은 쿠폰팩은 관람 기록에 묶어 둔다 (packRecordId) — 기록을 지우면 같이 빠지고, 두 번 들어가지 않는다
 const COUPON_PACKS = {
   week: { label: '쿠폰팩', startDate: '2026-12-22', endDate: '2026-12-27',
-          items: [{ key: 'discount50', qty: 1 }] },
+          items: [{ key: 'discount50', qty: 1 }, { key: 'eungBingPass', qty: 1 }] },
 };
 function packForDate(date) {
   return Object.values(COUPON_PACKS).find(p => date >= p.startDate && date <= p.endDate) || null;
@@ -3564,12 +3576,12 @@ function addCouponPackFor(records) {
   saveCoupons(coupons);
 }
 function packItemsText(pack) {
-  return pack.items.map(i => `${COUPON_ITEMS.find(c => c.key === i.key)?.label} ×${i.qty}`).join(', ');
+  return pack.items.map(i => COUPON_ITEMS.find(c => c.key === i.key)?.label).join('·');
 }
 function autoAddCouponPack(record) {
   const pack = packForDate(record.date);
   if (!pack || isTransferred(record) || packClaimedIds().has(record.id)) return;
-  if (!confirm(`📅 ${record.date} 관람은 쿠폰팩 증정 기간입니다.\n받은 쿠폰팩을 추가할까요?\n(${packItemsText(pack)})`)) {
+  if (!confirm(`쿠폰팩을 받았으면 ${packItemsText(pack)}을 1장씩 넣을까요?`)) {
     DB.set('packDeclined', [...new Set([...DB.get('packDeclined', []), record.id])]);
     renderCouponList();
     return;
@@ -3582,7 +3594,7 @@ function autoAddCouponPack(record) {
 function claimCouponPacks() {
   const list = unclaimedPackRecords();
   if (!list.length) return;
-  if (!confirm(`쿠폰팩 기간 관람 ${list.length}건의 쿠폰팩을 넣을까요?\n(1건당 ${packItemsText(packForDate(list[0].date))})`)) return;
+  if (!confirm(`쿠폰팩 ${list.length}건을 넣어 ${packItemsText(packForDate(list[0].date))}을 ${list.length}장씩 추가할까요?`)) return;
   addCouponPackFor(list);
   renderCouponList(); renderHome();
   showToast(`쿠폰팩 ${list.length}건 추가 완료`);

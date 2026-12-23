@@ -715,19 +715,20 @@ t('K. 할인권', '양도한 회차의 할인권은 돌아온다', () => {
   const rs = W.getRecords(); rs[0].status = g('ST_TRANSFERRED'); W.saveRecords(rs);
   eq(coupon40(), 1, '양도는 사용으로 치지 않음');
 });
-t('K. 할인권', '쿠폰 현황은 펼친 채 시작하고 40%·50% 카드가 보인다', () => {
+t('K. 할인권', '쿠폰 현황은 펼친 채 시작하고 40%·50%·프리패스권 카드가 보인다', () => {
   reset();
   W.renderCouponList();
   eq(W.document.getElementById('coupon-wrap').style.display, '', '쿠폰이 있는 작품이므로 펼침');
   const html = W.document.getElementById('coupon-list').innerHTML;
   ok(/40% 실물 할인권/.test(html), '40% 카드');
   ok(/전석 50% 할인권/.test(html), '쿠폰팩 50% 카드');
-  ok(!/프리패스|적립권/.test(html), '관리하지 않는 쿠폰이 보임');
+  ok(/할인 증빙 프리패스권/.test(html), '쿠폰팩 프리패스권 카드');
+  ok(!/적립권/.test(html), '관리하지 않는 도장 +1 적립권이 보임');
 });
 
 // ── R. 기록 생명주기 ──────────────────────────────────
 // 폼을 실제로 조작해 saveRecord / deleteCurrentRecord 경로를 그대로 태운다
-function addRecordViaForm({ date, time, cast = {}, boardId = '', discount = '', paidDiff = false }) {
+function addRecordViaForm({ date, time, cast = {}, boardId = '', discount = '', paidDiff = false, eungbing = false }) {
   const d = W.document;
   W.openAddRecord(date);
   d.getElementById('rec-time').value = time;
@@ -741,6 +742,7 @@ function addRecordViaForm({ date, time, cast = {}, boardId = '', discount = '', 
     W.onDiscountTypeChange();
   }
   if (paidDiff) d.getElementById('rec-paid-diff').checked = true;
+  if (eungbing) d.getElementById('rec-eungbing-used').checked = true;
   if (boardId) {
     const sel = d.getElementById('rec-stamp-board');
     sel.value = boardId;
@@ -842,32 +844,22 @@ t('C. 할인', 'C2 — 차액 지불 체크가 기록에 남음', () => {
   eq(recs.length, 1);
   eq(recs[0].paidDiff, true, 'paidDiff 기록 — 증빙 미지참 시 정가 대비 차액');
 });
-t('C. 할인', '증빙패스권 — 만들어 두고 꺼 둠 (공지 나오면 EUNGBING_ENABLED)', () => {
-  reset();
-  eq(g('EUNGBING_ENABLED'), false);
-  eq(g('COUPON_ITEMS').map(i => i.key), ['discount40', 'discount50'], '쿠폰 카드에 안 나옴');
-  const d = W.document;
-  ok(d.getElementById('rec-eungbing-used'), '체크박스는 만들어져 있다');
-  const id = newBoard(1); fill(id, 3);
-  W.openAddRecord(D2); d.getElementById('rec-time').value = T2;
-  d.getElementById('rec-discount-type').value = '재관람 할인'; W.onDiscountTypeChange();
-  eq(d.getElementById('rec-eungbing-row').style.display, 'none', '꺼져 있으면 폼에 안 보임');
-  d.getElementById('rec-eungbing-used').checked = true;   // 숨은 체크가 남아도
-  W.saveRecord();
-  eq(W.getRecords()[0].eungBingPassUsed, false, '꺼져 있으면 기록에 안 남음');
-  W.closePanel('overlay-record');
-});
-t('C. 할인', '쿠폰팩 3종 중 전석 50% 할인권만 잔여를 센다 (프리패스권·도장 +1 은 관리 안 함)', () => {
+t('C. 할인', '쿠폰팩 = 전석 50% 할인권 + 할인 증빙 프리패스권 (도장 +1 적립권은 관리 안 함)', () => {
+  eq(g('EUNGBING_ENABLED'), true);
+  eq(g('COUPON_ITEMS').map(i => i.key), ['discount40', 'discount50', 'eungBingPass']);
+  eq(g('COUPON_ITEMS').find(i => i.key === 'eungBingPass').label, '할인 증빙 프리패스권');
   eq(g('DISCOUNT_COUPON_MAP'), { '40% 실물할인권 소지자 할인': 'discount40', '전석 50% 할인권': 'discount50' });
   const p = Object.values(g('COUPON_PACKS'));
   eq(p.length, 1, '쿠폰팩 1종');
   eq([p[0].startDate, p[0].endDate], ['2026-12-22', '2026-12-27']);
-  eq(p[0].items, [{ key: 'discount50', qty: 1 }]);
+  eq(p[0].items, [{ key: 'discount50', qty: 1 }, { key: 'eungBingPass', qty: 1 }]);
   eq([g('DISCOUNT_VALID_FROM')['전석 50% 할인권'], g('DISCOUNT_VALID_TO')['전석 50% 할인권']], ['2026-12-22', '2027-01-24']);
+  eq([g('EUNGBING_VALID_FROM'), g('EUNGBING_VALID_TO')], ['2026-12-22', '2027-01-24']);
 });
 
 // ── K. 쿠폰팩 ─────────────────────────────────────────
 const coupon50 = () => W.calcCouponCount('discount50', W.getCoupons(), boards(), W.getRecords());
+const couponEB = () => W.calcCouponCount('eungBingPass', W.getCoupons(), boards(), W.getRecords());
 t('K. 쿠폰팩', '전석 50% 할인권은 12/22~1/24 관람에서만 고를 수 있다', () => {
   reset();
   const d = W.document, sel = d.getElementById('rec-discount-type');
@@ -887,18 +879,20 @@ t('K. 쿠폰팩', '전석 50% 할인권은 12/22~1/24 관람에서만 고를 수
   ok(opt('전석 50% 할인권').disabled, '날짜 없이 열면 비활성');
   W.closePanel('overlay-record');
 });
-t('K. 쿠폰팩', '쿠폰팩 기간 새 기록 → 받았다고 하면 50% 할인권 +1 (40% 는 그대로)', () => {
+t('K. 쿠폰팩', '쿠폰팩 기간 새 기록 → 받았다고 하면 50% 할인권·프리패스권 +1 (40% 는 그대로)', () => {
   reset();
-  W.confirm = () => true;
+  let asked = '';
+  W.confirm = m => { asked = m; return true; };
   addRecordViaForm({ date: '2026-12-23', time: '20:00' });
   W.confirm = () => false;
-  eq([coupon50(), coupon40()], [1, 0]);
+  eq([coupon50(), couponEB(), coupon40()], [1, 1, 0]);
+  ok(/전석 50% 할인권/.test(asked) && /할인 증빙 프리패스권/.test(asked), '묻는 글에 넣을 쿠폰 2종: ' + asked);
   eq(W.unclaimedPackRecords().length, 0, '받았으니 안내 없음');
 });
 t('K. 쿠폰팩', '안 받았다고 하면 안내에도 안 뜬다', () => {
   reset();
   addRecordViaForm({ date: '2026-12-26', time: '15:00' });   // confirm 기본 거절
-  eq(coupon50(), 0);
+  eq([coupon50(), couponEB()], [0, 0]);
   eq(W.unclaimedPackRecords().length, 0);
 });
 t('K. 쿠폰팩', '미리 기록해 둔 기간 관람은 쿠폰 탭 안내에서 한 번에 넣는다', () => {
@@ -911,14 +905,14 @@ t('K. 쿠폰팩', '미리 기록해 둔 기간 관람은 쿠폰 탭 안내에서
   ]);
   eq(W.unclaimedPackRecords().length, 2);
   W.renderCouponList();
-  ok(/받은 쿠폰팩 넣기/.test(W.document.getElementById('coupon-list').innerHTML), '안내 버튼');
+  ok(/아직 안 들어갔어요/.test(W.document.getElementById('coupon-list').innerHTML), '안내 버튼');
   W.confirm = () => true; W.claimCouponPacks(); W.confirm = () => false;
-  eq(coupon50(), 2);
+  eq([coupon50(), couponEB()], [2, 2]);
   eq(W.unclaimedPackRecords().length, 0);
   W.renderCouponList();
-  ok(!/받은 쿠폰팩 넣기/.test(W.document.getElementById('coupon-list').innerHTML), '넣고 나면 안내 사라짐');
+  ok(!/아직 안 들어갔어요/.test(W.document.getElementById('coupon-list').innerHTML), '넣고 나면 안내 사라짐');
   W.claimCouponPacks();
-  eq(coupon50(), 2, '두 번 들어가지 않음');
+  eq([coupon50(), couponEB()], [2, 2], '두 번 들어가지 않음');
 });
 t('K. 쿠폰팩', '50% 할인권을 쓰면 1장 차감, 없으면 막힘, 기간 밖이면 막힘', () => {
   reset();
@@ -936,11 +930,12 @@ t('K. 쿠폰팩', '50% 할인권을 쓰면 1장 차감, 없으면 막힘, 기간
   eq(coupon50(), 1);
   // 폼에서 기간 밖 날짜로 바꾸면 선택지가 풀리므로, 저장 직전 검사도 직접 확인
   const d = W.document;
-  W.openAddRecord('2027-01-24'); d.getElementById('rec-time').value = '15:00';
+  W.openAddRecord('2027-01-24'); d.getElementById('rec-time').value = '14:00';
   d.getElementById('rec-discount-type').value = '전석 50% 할인권';
   d.getElementById('rec-date').value = '2027-01-26';
   W.saveRecord();
   eq(W.getRecords().length, 3, '1/26 관람에는 쿠폰이 있어도 못 씀');
+  ok(/1\/24 관람에만/.test(d.getElementById('toast').textContent), '기간 안내: ' + d.getElementById('toast').textContent);
   W.closePanel('overlay-record');
   eq(coupon50(), 1);
 });
@@ -949,9 +944,9 @@ t('K. 쿠폰팩', '기록을 지우면 그 기록으로 받은 쿠폰팩도 빠�
   W.confirm = () => true;
   const recs = addRecordViaForm({ date: '2026-12-25', time: '14:00' });
   W.confirm = () => false;
-  eq(coupon50(), 1);
+  eq([coupon50(), couponEB()], [1, 1]);
   deleteRecordById(recs[0].id);
-  eq(coupon50(), 0);
+  eq([coupon50(), couponEB()], [0, 0], '50% 할인권·프리패스권 둘 다 빠짐');
 });
 t('K. 쿠폰팩', '40% 할인권은 그대로 — 도장 3개로 받고 날짜 제한 없이 고를 수 있다', () => {
   reset();
@@ -960,6 +955,103 @@ t('K. 쿠폰팩', '40% 할인권은 그대로 — 도장 3개로 받고 날짜 �
   const recs = addRecordViaForm({ date: '2027-02-03', time: '20:00', discount: '40% 실물할인권 소지자 할인' });
   eq(recs.length, 1);
   eq(coupon40(), 0);
+  // 프리패스권은 할인권을 대신하지 않는다 — 기간 안 40% 할인에도 체크가 없고, 숨은 체크는 무시
+  W.openAddRecord('2026-12-30'); W.document.getElementById('rec-discount-type').value = '40% 실물할인권 소지자 할인'; W.onDiscountTypeChange();
+  ok(!ebShown(), '40% 할인에는 프리패스 체크가 안 보임');
+  W.closePanel('overlay-record');
+  fill(newBoard(2), 3);
+  W.confirm = () => true; addRecordViaForm({ date: '2026-12-23', time: '20:00' }); W.confirm = () => false;
+  const r2 = addRecordViaForm({ date: '2026-12-30', time: '20:00', discount: '40% 실물할인권 소지자 할인', eungbing: true })
+    .find(r => r.date === '2026-12-30');
+  eq(r2.eungBingPassUsed, false);
+  eq([coupon40(), couponEB()], [0, 1], '40% 차감, 프리패스 그대로');
+});
+
+// ── K. 할인 증빙 프리패스권 ───────────────────────────
+const ebShown = () => W.document.getElementById('rec-eungbing-row').style.display !== 'none';
+t('K. 프리패스', '증빙이 필요한 할인에서만 보이고, 40%·50% 할인권 할인에는 안 보인다', () => {
+  reset();
+  const d = W.document, sel = d.getElementById('rec-discount-type');
+  W.openAddRecord('2026-12-23');
+  const at = v => { sel.value = v; W.onDiscountTypeChange(); return ebShown(); };
+  ['재관람 할인','뉴프로덕션 제작공연 관람자 할인','학생 할인','직장인 할인','장애인/국가유공자 할인']
+    .forEach(v => ok(at(v), v + ' — 보여야 함'));
+  ['40% 실물할인권 소지자 할인','전석 50% 할인권','','정가','프리뷰 할인','조기예매 할인','마티네 할인','타임세일']
+    .forEach(v => ok(!at(v), (v || '없음') + ' — 숨겨야 함'));
+  ok(/보유 0장/.test((at('재관람 할인'), d.getElementById('rec-eungbing-avail').textContent)), '보유 수량 표시');
+  W.closePanel('overlay-record');
+});
+t('K. 프리패스', '할인권 할인에는 숨은 체크가 남아도 기록되지 않고 할인권이 차감된다', () => {
+  reset();
+  W.confirm = () => true;
+  addRecordViaForm({ date: '2026-12-23', time: '20:00' });   // 50%·프리패스 1장씩
+  W.confirm = () => false;
+  const recs = addRecordViaForm({ date: '2026-12-30', time: '20:00', discount: '전석 50% 할인권', eungbing: true });
+  eq(recs.length, 2);
+  eq(recs.find(r => r.date === '2026-12-30').eungBingPassUsed, false, '50% 할인 기록에 프리패스 안 남음');
+  eq([coupon50(), couponEB()], [0, 1], '50% 만 차감, 프리패스는 그대로');
+});
+t('K. 프리패스', '12/22~1/24 관람에서만 보이고, 기간 밖이면 저장이 막힌다', () => {
+  reset();
+  const d = W.document, sel = d.getElementById('rec-discount-type');
+  const at = date => { d.getElementById('rec-date').value = date; W.autoFillCasting(); sel.value = '재관람 할인'; W.onDiscountTypeChange(); return ebShown(); };
+  W.openAddRecord('2026-12-20');
+  ok(!at('2026-12-21'), '12/21 숨김');
+  ok(at('2026-12-22'), '12/22 보임');
+  ok(at('2027-01-24'), '1/24 보임');
+  ok(!at('2027-01-26'), '1/26 숨김');
+  at('2027-01-24'); d.getElementById('rec-eungbing-used').checked = true;
+  at('2027-01-26');
+  ok(!d.getElementById('rec-eungbing-used').checked, '기간 밖으로 바꾸면 체크가 풀림');
+  W.closePanel('overlay-record');
+  // 저장 직전 검사 — 체크를 둔 채 날짜만 바뀐 경우
+  W.confirm = () => true;
+  addRecordViaForm({ date: '2026-12-23', time: '20:00' });
+  W.confirm = () => false;
+  W.openAddRecord('2027-01-24'); d.getElementById('rec-time').value = '14:00';
+  sel.value = '재관람 할인'; W.onDiscountTypeChange();
+  d.getElementById('rec-eungbing-used').checked = true;
+  d.getElementById('rec-date').value = '2027-01-26';
+  W.saveRecord();
+  eq(W.getRecords().length, 1, '1/26 관람에는 프리패스권이 있어도 못 씀');
+  eq(d.getElementById('toast').textContent, '할인 증빙 프리패스권은 12/22~1/24 관람에만 쓸 수 있습니다');
+  W.closePanel('overlay-record');
+  eq(couponEB(), 1);
+});
+t('K. 프리패스', '쓰면 1장 차감, 0장이면 막힘, 차액 지불과 둘 중 하나', () => {
+  reset();
+  let recs = addRecordViaForm({ date: '2026-12-30', time: '20:00', discount: '재관람 할인', eungbing: true });
+  eq(recs.length, 0, '0장이면 저장 안 됨');
+  eq(W.document.getElementById('toast').textContent, '할인 증빙 프리패스권이 없습니다');
+  W.confirm = () => true;
+  addRecordViaForm({ date: '2026-12-23', time: '20:00' });
+  W.confirm = () => false;
+  eq(couponEB(), 1);
+  recs = addRecordViaForm({ date: '2026-12-30', time: '20:00', discount: '재관람 할인', eungbing: true });
+  eq(recs.length, 2);
+  const r = recs.find(x => x.date === '2026-12-30');
+  eq([r.eungBingPassUsed, r.paidDiff], [true, false]);
+  eq([couponEB(), coupon50()], [0, 1], '프리패스만 1장 차감');
+  // 차액 지불과 같이 체크할 수 없다
+  const d = W.document;
+  W.openAddRecord('2027-01-02'); d.getElementById('rec-discount-type').value = '학생 할인'; W.onDiscountTypeChange();
+  const eb = d.getElementById('rec-eungbing-used'), pd = d.getElementById('rec-paid-diff');
+  eb.checked = true; eb.onchange(); pd.checked = true; pd.onchange();
+  ok(!eb.checked, '차액 지불을 켜면 프리패스가 꺼짐');
+  eb.checked = true; eb.onchange();
+  ok(!pd.checked, '프리패스를 켜면 차액 지불이 꺼짐');
+  W.closePanel('overlay-record');
+  // 둘 다 켜진 채 저장돼도 차액 지불이 이기고 프리패스는 안 쓴다
+  W.confirm = () => true;
+  addRecordViaForm({ date: '2026-12-24', time: '20:00' });
+  W.confirm = () => false;
+  recs = addRecordViaForm({ date: '2027-01-03', time: '14:00', discount: '학생 할인', paidDiff: true, eungbing: true });
+  const both = recs.find(x => x.date === '2027-01-03');
+  eq([both.paidDiff, both.eungBingPassUsed], [true, false]);
+  eq(couponEB(), 1, '차액 지불이면 프리패스 차감 안 함');
+  // 기록을 지우면 프리패스 사용분이 돌아온다
+  deleteRecordById(r.id);
+  eq(couponEB(), 2);
 });
 
 t('E. 개조 정합성', '조합별 — 배역 머리글을 누르면 그 배역 배우 순, 다시 누르면 기본', () => {

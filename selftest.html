@@ -715,11 +715,14 @@ t('K. 할인권', '양도한 회차의 할인권은 돌아온다', () => {
   const rs = W.getRecords(); rs[0].status = g('ST_TRANSFERRED'); W.saveRecords(rs);
   eq(coupon40(), 1, '양도는 사용으로 치지 않음');
 });
-t('K. 할인권', '쿠폰 현황은 펼친 채 시작하고 40% 카드가 보인다', () => {
+t('K. 할인권', '쿠폰 현황은 펼친 채 시작하고 40%·50% 카드가 보인다', () => {
   reset();
   W.renderCouponList();
   eq(W.document.getElementById('coupon-wrap').style.display, '', '쿠폰이 있는 작품이므로 펼침');
-  ok(/40% 실물 할인권/.test(W.document.getElementById('coupon-list').innerHTML), '40% 카드');
+  const html = W.document.getElementById('coupon-list').innerHTML;
+  ok(/40% 실물 할인권/.test(html), '40% 카드');
+  ok(/전석 50% 할인권/.test(html), '쿠폰팩 50% 카드');
+  ok(!/프리패스|적립권/.test(html), '관리하지 않는 쿠폰이 보임');
 });
 
 // ── R. 기록 생명주기 ──────────────────────────────────
@@ -814,21 +817,22 @@ t('R. 기록', 'R9 — 스케줄과 다르게 적은 캐스팅은 castManual', (
 });
 
 // ── C. 할인 ───────────────────────────────────────────
-t('C. 할인', '할인 목록이 공식 10종 + 정가 + 타임세일(맨 끝)', () => {
+t('C. 할인', '할인 목록이 공식 10종 + 정가 + 쿠폰팩 50% + 타임세일(맨 끝)', () => {
   const opts = [...W.document.getElementById('rec-discount-type').options].map(o => o.value).filter(Boolean);
   eq(opts, ['정가','프리뷰 할인','조기예매 할인','재관람 할인','뉴프로덕션 제작공연 관람자 할인','학생 할인',
-            '직장인 할인','마티네 할인','문화가 있는 날 할인','40% 실물할인권 소지자 할인','장애인/국가유공자 할인','타임세일']);
+            '직장인 할인','마티네 할인','문화가 있는 날 할인','40% 실물할인권 소지자 할인','전석 50% 할인권','장애인/국가유공자 할인','타임세일']);
   opts.forEach(o => ok(g('DISCOUNT_LABEL')[o], `DISCOUNT_LABEL 에 '${o}' 없음`));
 });
 t('C. 할인', '할인율이 공식 안내와 일치', () => {
   eq(g('DISCOUNT_RATE'), { '프리뷰 할인': 50, '조기예매 할인': 20, '재관람 할인': 25, '뉴프로덕션 제작공연 관람자 할인': 20,
                            '학생 할인': 30, '직장인 할인': 20, '마티네 할인': 30, '문화가 있는 날 할인': 20,
-                           '40% 실물할인권 소지자 할인': 40, '장애인/국가유공자 할인': 50 });
+                           '40% 실물할인권 소지자 할인': 40, '전석 50% 할인권': 50, '장애인/국가유공자 할인': 50 });
 });
 t('C. 할인', '차액 지불 체크는 증빙이 필요한 할인에서만 보인다', () => {
   const d = W.document, sel = d.getElementById('rec-discount-type'), grp = d.getElementById('rec-paid-diff-group');
   const shown = v => { sel.value = v; W.onDiscountTypeChange(); return grp.style.display !== 'none'; };
-  ['재관람 할인','뉴프로덕션 제작공연 관람자 할인','학생 할인','직장인 할인','40% 실물할인권 소지자 할인','장애인/국가유공자 할인']
+  W.document.getElementById('rec-date').value = '2026-12-23'; W.updateDiscountOptions();   // 50% 할인권은 기간 안에서만 고를 수 있다
+  ['재관람 할인','뉴프로덕션 제작공연 관람자 할인','학생 할인','직장인 할인','40% 실물할인권 소지자 할인','전석 50% 할인권','장애인/국가유공자 할인']
     .forEach(v => ok(shown(v), v + ' — 보여야 함'));
   ['', '정가', '프리뷰 할인', '조기예매 할인', '마티네 할인', '문화가 있는 날 할인', '타임세일'].forEach(v => ok(!shown(v), (v || '없음') + ' — 숨겨야 함'));
 });
@@ -841,7 +845,7 @@ t('C. 할인', 'C2 — 차액 지불 체크가 기록에 남음', () => {
 t('C. 할인', '증빙패스권 — 만들어 두고 꺼 둠 (공지 나오면 EUNGBING_ENABLED)', () => {
   reset();
   eq(g('EUNGBING_ENABLED'), false);
-  eq(g('COUPON_ITEMS').map(i => i.key), ['discount40'], '쿠폰 카드에 안 나옴');
+  eq(g('COUPON_ITEMS').map(i => i.key), ['discount40', 'discount50'], '쿠폰 카드에 안 나옴');
   const d = W.document;
   ok(d.getElementById('rec-eungbing-used'), '체크박스는 만들어져 있다');
   const id = newBoard(1); fill(id, 3);
@@ -853,8 +857,109 @@ t('C. 할인', '증빙패스권 — 만들어 두고 꺼 둠 (공지 나오면 E
   eq(W.getRecords()[0].eungBingPassUsed, false, '꺼져 있으면 기록에 안 남음');
   W.closePanel('overlay-record');
 });
-t('C. 할인', '쿠폰팩 없음 (특전 미공개)', () => {
-  eq(g('COUPON_PACKS'), {});
+t('C. 할인', '쿠폰팩 3종 중 전석 50% 할인권만 잔여를 센다 (프리패스권·도장 +1 은 관리 안 함)', () => {
+  eq(g('DISCOUNT_COUPON_MAP'), { '40% 실물할인권 소지자 할인': 'discount40', '전석 50% 할인권': 'discount50' });
+  const p = Object.values(g('COUPON_PACKS'));
+  eq(p.length, 1, '쿠폰팩 1종');
+  eq([p[0].startDate, p[0].endDate], ['2026-12-22', '2026-12-27']);
+  eq(p[0].items, [{ key: 'discount50', qty: 1 }]);
+  eq([g('DISCOUNT_VALID_FROM')['전석 50% 할인권'], g('DISCOUNT_VALID_TO')['전석 50% 할인권']], ['2026-12-22', '2027-01-24']);
+});
+
+// ── K. 쿠폰팩 ─────────────────────────────────────────
+const coupon50 = () => W.calcCouponCount('discount50', W.getCoupons(), boards(), W.getRecords());
+t('K. 쿠폰팩', '전석 50% 할인권은 12/22~1/24 관람에서만 고를 수 있다', () => {
+  reset();
+  const d = W.document, sel = d.getElementById('rec-discount-type');
+  const opt = v => [...sel.options].find(o => o.value === v);
+  const at = date => { d.getElementById('rec-date').value = date; W.autoFillCasting(); return !opt('전석 50% 할인권').disabled; };
+  W.openAddRecord('2026-12-20');
+  ok(opt('전석 50% 할인권').disabled, '12/20 은 비활성');
+  ok(!opt('40% 실물할인권 소지자 할인').disabled && !opt('재관람 할인').disabled, '다른 할인은 그대로');
+  ok(at('2026-12-22'), '12/22 활성');
+  ok(at('2027-01-24'), '1/24 활성');
+  ok(!at('2027-01-26'), '1/26 비활성');
+  at('2026-12-30'); sel.value = '전석 50% 할인권';
+  at('2027-02-03');
+  eq(sel.value, '', '기간 밖 날짜로 바꾸면 고른 쿠폰 할인이 풀림');
+  W.closePanel('overlay-record');
+  W.openAddRecord();
+  ok(opt('전석 50% 할인권').disabled, '날짜 없이 열면 비활성');
+  W.closePanel('overlay-record');
+});
+t('K. 쿠폰팩', '쿠폰팩 기간 새 기록 → 받았다고 하면 50% 할인권 +1 (40% 는 그대로)', () => {
+  reset();
+  W.confirm = () => true;
+  addRecordViaForm({ date: '2026-12-23', time: '20:00' });
+  W.confirm = () => false;
+  eq([coupon50(), coupon40()], [1, 0]);
+  eq(W.unclaimedPackRecords().length, 0, '받았으니 안내 없음');
+});
+t('K. 쿠폰팩', '안 받았다고 하면 안내에도 안 뜬다', () => {
+  reset();
+  addRecordViaForm({ date: '2026-12-26', time: '15:00' });   // confirm 기본 거절
+  eq(coupon50(), 0);
+  eq(W.unclaimedPackRecords().length, 0);
+});
+t('K. 쿠폰팩', '미리 기록해 둔 기간 관람은 쿠폰 탭 안내에서 한 번에 넣는다', () => {
+  reset();
+  W.saveRecords([
+    { id: W.uuid(), date: '2026-12-22', time: '20:00' },
+    { id: W.uuid(), date: '2026-12-27', time: '15:00' },
+    { id: W.uuid(), date: '2026-12-29', time: '20:00' },   // 기간 밖
+    { id: W.uuid(), date: '2026-12-24', time: '20:00', status: g('ST_TRANSFERRED') },   // 양도는 제외
+  ]);
+  eq(W.unclaimedPackRecords().length, 2);
+  W.renderCouponList();
+  ok(/받은 쿠폰팩 넣기/.test(W.document.getElementById('coupon-list').innerHTML), '안내 버튼');
+  W.confirm = () => true; W.claimCouponPacks(); W.confirm = () => false;
+  eq(coupon50(), 2);
+  eq(W.unclaimedPackRecords().length, 0);
+  W.renderCouponList();
+  ok(!/받은 쿠폰팩 넣기/.test(W.document.getElementById('coupon-list').innerHTML), '넣고 나면 안내 사라짐');
+  W.claimCouponPacks();
+  eq(coupon50(), 2, '두 번 들어가지 않음');
+});
+t('K. 쿠폰팩', '50% 할인권을 쓰면 1장 차감, 없으면 막힘, 기간 밖이면 막힘', () => {
+  reset();
+  let recs = addRecordViaForm({ date: '2026-12-30', time: '20:00', discount: '전석 50% 할인권' });
+  eq(recs.length, 0, '잔여 0 이면 저장 안 됨');
+  W.confirm = () => true;
+  addRecordViaForm({ date: '2026-12-23', time: '20:00' });
+  W.confirm = () => false;
+  recs = addRecordViaForm({ date: '2026-12-30', time: '20:00', discount: '전석 50% 할인권' });
+  eq(recs.length, 2, '쿠폰이 있으면 저장');
+  eq([coupon50(), coupon40()], [0, 0], '50% 만 1장 차감');
+  W.confirm = () => true;
+  addRecordViaForm({ date: '2026-12-24', time: '20:00' });
+  W.confirm = () => false;
+  eq(coupon50(), 1);
+  // 폼에서 기간 밖 날짜로 바꾸면 선택지가 풀리므로, 저장 직전 검사도 직접 확인
+  const d = W.document;
+  W.openAddRecord('2027-01-24'); d.getElementById('rec-time').value = '15:00';
+  d.getElementById('rec-discount-type').value = '전석 50% 할인권';
+  d.getElementById('rec-date').value = '2027-01-26';
+  W.saveRecord();
+  eq(W.getRecords().length, 3, '1/26 관람에는 쿠폰이 있어도 못 씀');
+  W.closePanel('overlay-record');
+  eq(coupon50(), 1);
+});
+t('K. 쿠폰팩', '기록을 지우면 그 기록으로 받은 쿠폰팩도 빠진다', () => {
+  reset();
+  W.confirm = () => true;
+  const recs = addRecordViaForm({ date: '2026-12-25', time: '14:00' });
+  W.confirm = () => false;
+  eq(coupon50(), 1);
+  deleteRecordById(recs[0].id);
+  eq(coupon50(), 0);
+});
+t('K. 쿠폰팩', '40% 할인권은 그대로 — 도장 3개로 받고 날짜 제한 없이 고를 수 있다', () => {
+  reset();
+  const id = newBoard(1); fill(id, 3);
+  eq([coupon40(), coupon50()], [1, 0]);
+  const recs = addRecordViaForm({ date: '2027-02-03', time: '20:00', discount: '40% 실물할인권 소지자 할인' });
+  eq(recs.length, 1);
+  eq(coupon40(), 0);
 });
 
 t('E. 개조 정합성', '조합별 — 배역 머리글을 누르면 그 배역 배우 순, 다시 누르면 기본', () => {
@@ -963,7 +1068,7 @@ t('T. 양도 복사', '복사 버튼은 오늘 이후 회차에만 보인다', (
   reset();
   const btn = W.document.getElementById('detail-transfer-copy');
   ok(btn, '#detail-transfer-copy 없음');
-  const future = Object.assign({ id: 'tf', isBooked: true }, TR);
+  const future = Object.assign({ id: 'tf', isBooked: true }, TR, { date: '2099-12-31' });  // 날짜가 지나도 깨지지 않게
   const past   = Object.assign({}, future, { id: 'tp', date: '2026-01-10' });
   W.saveRecords([future, past]);
   W.openDetail('tf'); eq(btn.style.display, '', '앞으로 볼 회차 — 보임');
@@ -1167,7 +1272,7 @@ frame.addEventListener('load', () => {
     const ready = W.getSchedule && W.getSchedule().length > 0;
     if (ready || Date.now() - start > 6000) {
       // headless 에는 confirm 에 답할 사람이 없어 영원히 멈춘다. 기본 거절로 스텁한다.
-      // (COUPON_PACKS 가 비어 쿠폰팩 confirm 은 안 뜨지만, 삭제 확인 등이 있다)
+      // (쿠폰팩 confirm 은 거절 = '안 받음'. 받는 경우를 볼 테스트만 잠깐 true 로 바꾼다)
       W.confirm = () => false;
       W.alert   = () => {};
       guardedRun();
